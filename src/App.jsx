@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useMotionValue } from 'framer-motion';
 import { 
   Volume2, 
   VolumeX, 
@@ -116,20 +117,42 @@ export default function App() {
   const [transitionTheme, setTransitionTheme] = useState(null);
   const [transitionCoords, setTransitionCoords] = useState({ x: 0, y: 0 });
 
-  // Mouse tracking (normalized to -0.5 to 0.5)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  // Mouse tracking via MotionValues (zero React re-renders on mousemove)
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+
+  // Refs for cleanup of animation timers
+  const shakeTimerRef = useRef(null);
+  const shockwaveTimerRef = useRef(null);
+  const wipeSwapTimerRef = useRef(null);
+  const wipeEndTimerRef = useRef(null);
 
   useEffect(() => {
+    return () => {
+      clearTimeout(shakeTimerRef.current);
+      clearTimeout(shockwaveTimerRef.current);
+      clearTimeout(wipeSwapTimerRef.current);
+      clearTimeout(wipeEndTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (magneticStrength === 'none') {
+      mouseX.set(0);
+      mouseY.set(0);
+      return;
+    }
+
     const handleMouseMove = (e) => {
-      // Get normalized screen coordinates
-      const x = (e.clientX / window.innerWidth) - 0.5;
-      const y = (e.clientY / window.innerHeight) - 0.5;
-      setMousePos({ x, y });
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      mouseX.set(e.clientX / w - 0.5);
+      mouseY.set(e.clientY / h - 0.5);
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
+  }, [magneticStrength, mouseX, mouseY]);
 
   // Handle Gravity Collapse
   const triggerCollapse = () => {
@@ -143,10 +166,10 @@ export default function App() {
       setIsCollapsed(true);
       playSound('collapse');
       setHudMessage('WARNING: GRAVITY CORE COLLAPSED! CARDS ARE EXPERIENCING EARTH GRAVITY!');
-      
-      // Trigger a light screen shake on collapse
+
       setScreenShake(true);
-      setTimeout(() => setScreenShake(false), 500);
+      clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = setTimeout(() => setScreenShake(false), 500);
     }
   };
 
@@ -156,20 +179,20 @@ export default function App() {
       setHudMessage('SYSTEM OFFLINE: CANNOT FIRE SHOCKWAVE WHILE GRAVITY CORE IS DOWN.');
       return;
     }
-    
-    // Play explosion sound
+
     playSound('collapse');
-    
-    // Trigger screen shake
+
     setScreenShake(true);
     setShockwaveForce(180);
     setHudMessage('BOOM! SHOCKWAVE DETONATED. KINETIC FORCE DISTRIBUTED.');
-    
-    setTimeout(() => {
+
+    clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = setTimeout(() => {
       setScreenShake(false);
     }, 400);
 
-    setTimeout(() => {
+    clearTimeout(shockwaveTimerRef.current);
+    shockwaveTimerRef.current = setTimeout(() => {
       setShockwaveForce(0);
     }, 600);
   };
@@ -191,7 +214,6 @@ export default function App() {
       playSound('restore');
     }
 
-    // Set origin center coordinates for circular wipe expansion
     let x = window.innerWidth / 2;
     let y = window.innerHeight / 2;
     if (e && e.clientX && e.clientY) {
@@ -209,8 +231,8 @@ export default function App() {
     setTransitionCoords({ x, y });
     setTransitionTheme(newTheme);
 
-    // Swap theme state at midpoint of circle animation (when screen is fully covered)
-    setTimeout(() => {
+    clearTimeout(wipeSwapTimerRef.current);
+    wipeSwapTimerRef.current = setTimeout(() => {
       setMangaTheme(newTheme);
       if (newTheme === 'domain') {
         setHudMessage('DOMAIN EXPANSION UNLEASHED: PITCH BLACK ENERGY FLOW ACTIVE.');
@@ -221,14 +243,14 @@ export default function App() {
       }
     }, 500);
 
-    // Finalize transition
-    setTimeout(() => {
+    clearTimeout(wipeEndTimerRef.current);
+    wipeEndTimerRef.current = setTimeout(() => {
       setTransitionTheme(null);
     }, 1200);
   };
 
   return (
-    <div className={`min-h-screen relative overflow-hidden transition-colors duration-300 ${
+    <div className={`min-h-screen relative overflow-x-clip transition-colors duration-300 ${
       mangaTheme === 'domain' 
         ? 'bg-black text-[#f5f4ef]' 
         : mangaTheme === 'dark' 
@@ -308,9 +330,12 @@ export default function App() {
 
             {/* Sound Toggle */}
             <button
+              type="button"
               onClick={toggleSound}
+              aria-pressed={!isMuted}
+              aria-label={isMuted ? 'Enable sound effects' : 'Mute sound effects'}
               className={`
-                border-[3px] border-black p-2 rounded-none transition-all flex items-center gap-2 font-bungee text-xs
+                border-[3px] border-black p-2 rounded-none transition-all flex items-center gap-2 font-bungee text-xs cursor-pointer
                 ${isMuted 
                   ? 'bg-red-500 text-white shadow-[2px_2px_0px_#000]' 
                   : 'bg-neon-yellow text-black shadow-[3px_3px_0px_#000]'
@@ -422,7 +447,7 @@ export default function App() {
                   </div>
 
                   <div className="pt-1">
-                    <div className="text-[10px] text-gray-400 mb-2 uppercase tracking-wider">🤖 Hardware:</div>
+                    <div className="text-[10px] text-gray-400 mb-2 uppercase tracking-wider">🛠 Hardware / 3D:</div>
                     <div className="flex flex-wrap gap-1.5 text-[10px] font-black uppercase">
                       <span className="px-1.5 py-0.5 border border-black bg-neon-green text-black rotate-[-1deg]">Robotics</span>
                       <span className="px-1.5 py-0.5 border border-black bg-white text-black rotate-[2deg]">3D Print</span>
@@ -435,7 +460,7 @@ export default function App() {
 
                   {/* Spoken Languages */}
                   <div className="pt-1">
-                    <div className="text-[10px] text-gray-400 mb-2 uppercase tracking-wider">🗣 Languages:</div>
+                    <div className="text-[10px] text-gray-400 mb-2 uppercase tracking-wider">🗣 Spoken:</div>
                     <div className="flex flex-wrap gap-1.5 text-[10px] font-black uppercase">
                       <span className="px-1.5 py-0.5 border border-black bg-neon-cyan text-black rotate-[-1deg]">English</span>
                       <span className="px-1.5 py-0.5 border border-black bg-neon-yellow text-black rotate-[2deg]">Hindi</span>
@@ -487,8 +512,10 @@ export default function App() {
                     {['none', 'low', 'medium', 'high'].map((lvl) => (
                       <button
                         key={lvl}
+                        type="button"
+                        aria-pressed={floatIntensity === lvl}
                         onClick={() => { setFloatIntensity(lvl); playSound('hover'); }}
-                        className={`text-[9px] font-black uppercase py-1 border-2 border-transparent transition-all ${
+                        className={`text-[9px] font-black uppercase py-1 border-2 border-transparent transition-all cursor-pointer ${
                           floatIntensity === lvl 
                             ? 'bg-neon-cyan text-black font-black' 
                             : 'bg-transparent text-white hover:bg-white/10'
@@ -507,8 +534,10 @@ export default function App() {
                     {['none', 'low', 'medium', 'high'].map((lvl) => (
                       <button
                         key={lvl}
+                        type="button"
+                        aria-pressed={magneticStrength === lvl}
                         onClick={() => { setMagneticStrength(lvl); playSound('hover'); }}
-                        className={`text-[9px] font-black uppercase py-1 border-2 border-transparent transition-all ${
+                        className={`text-[9px] font-black uppercase py-1 border-2 border-transparent transition-all cursor-pointer ${
                           magneticStrength === lvl 
                             ? 'bg-neon-pink text-white font-black' 
                             : 'bg-transparent text-white hover:bg-white/10'
@@ -527,9 +556,11 @@ export default function App() {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         id="btn-theme-paper"
+                        type="button"
+                        aria-pressed={mangaTheme === 'paper'}
                         onClick={(e) => handleThemeToggleWithWipe('paper', e)}
                         className={`
-                          border-3 border-black py-2 font-bungee text-xs text-center transition-all shadow-[2px_2px_0px_#000]
+                          border-3 border-black py-2 font-bungee text-xs text-center transition-all shadow-[2px_2px_0px_#000] cursor-pointer
                           ${mangaTheme === 'paper' 
                             ? 'bg-[#f4f3ec] text-black font-black' 
                             : 'bg-white text-black hover:bg-black/5'
@@ -541,9 +572,11 @@ export default function App() {
                       </button>
                       <button
                         id="btn-theme-dark"
+                        type="button"
+                        aria-pressed={mangaTheme === 'dark'}
                         onClick={(e) => handleThemeToggleWithWipe('dark', e)}
                         className={`
-                          border-3 border-black py-2 font-bungee text-xs text-center transition-all shadow-[2px_2px_0px_#000]
+                          border-3 border-black py-2 font-bungee text-xs text-center transition-all shadow-[2px_2px_0px_#000] cursor-pointer
                           ${mangaTheme === 'dark' 
                             ? 'bg-black text-white font-black' 
                             : 'bg-white text-black hover:bg-black/5'
@@ -557,9 +590,11 @@ export default function App() {
 
                     <button
                       id="btn-theme-domain"
+                      type="button"
+                      aria-pressed={mangaTheme === 'domain'}
                       onClick={(e) => handleThemeToggleWithWipe('domain', e)}
                       className={`
-                        border-3 py-2 font-bungee text-xs text-center transition-all uppercase relative overflow-hidden
+                        border-3 py-2 font-bungee text-xs text-center transition-all uppercase relative overflow-hidden cursor-pointer
                         ${mangaTheme === 'domain' 
                           ? 'bg-black text-neon-green animate-chromatic border-neon-purple shadow-[4px_4px_0px_#bc13fe]' 
                           : 'bg-black text-white hover:text-neon-pink shadow-[3px_3px_0px_#000] border-black'
@@ -584,9 +619,11 @@ export default function App() {
               <div className="flex flex-col gap-3">
                 {/* Gravity collapse trigger */}
                 <button
+                  type="button"
+                  aria-pressed={isCollapsed}
                   onClick={triggerCollapse}
                   className={`
-                    border-[3px] border-black font-bungee text-sm font-black p-3 uppercase transition-all shadow-[4px_4px_0px_rgba(255,255,255,0.2)]
+                    border-[3px] border-black font-bungee text-sm font-black p-3 uppercase transition-all shadow-[4px_4px_0px_rgba(255,255,255,0.2)] cursor-pointer
                     ${isCollapsed
                       ? 'bg-neon-cyan text-black hover:bg-white shadow-[3px_3px_0px_#00f0ff]'
                       : 'bg-red-600 text-white hover:bg-red-500 shadow-[3px_3px_0px_#ff007f]'
@@ -599,13 +636,14 @@ export default function App() {
 
                 {/* Shockwave detonation trigger */}
                 <button
+                  type="button"
                   onClick={triggerShockwave}
                   disabled={isCollapsed}
                   className={`
                     border-[3px] border-black font-bungee text-sm font-black p-3 uppercase transition-all
                     ${isCollapsed
                       ? 'bg-gray-800 text-gray-500 cursor-not-allowed border-gray-900 shadow-none'
-                      : 'bg-neon-yellow text-black hover:bg-white shadow-[3px_3px_0px_#ffea00] active:translate-x-1 active:translate-y-1 active:shadow-none'
+                      : 'bg-neon-yellow text-black hover:bg-white shadow-[3px_3px_0px_#ffea00] active:translate-x-1 active:translate-y-1 active:shadow-none cursor-pointer'
                     }
                   `}
                 >
@@ -659,7 +697,8 @@ export default function App() {
                   key={card.id}
                   card={card}
                   index={idx}
-                  mousePos={mousePos}
+                  mouseX={mouseX}
+                  mouseY={mouseY}
                   floatIntensity={floatIntensity}
                   magneticStrength={magneticStrength}
                   isCollapsed={isCollapsed}
@@ -681,13 +720,13 @@ export default function App() {
               <span>SYSTEM COMPILED BY SARAS // ALL CHANNELS ACTIVE.</span>
             </div>
             <div className="flex gap-4">
-              <a href="#github" className="hover:text-neon-cyan transition-colors">Vite</a>
+              <a href="https://vite.dev" target="_blank" rel="noopener noreferrer" className="hover:text-neon-cyan transition-colors">Vite</a>
               <span>•</span>
-              <a href="#react" className="hover:text-neon-pink transition-colors">React</a>
+              <a href="https://react.dev" target="_blank" rel="noopener noreferrer" className="hover:text-neon-pink transition-colors">React</a>
               <span>•</span>
-              <a href="#framer" className="hover:text-neon-yellow transition-colors">Framer Motion</a>
+              <a href="https://motion.dev" target="_blank" rel="noopener noreferrer" className="hover:text-neon-yellow transition-colors">Framer Motion</a>
               <span>•</span>
-              <a href="#tailwind" className="hover:text-neon-cyan transition-colors">Tailwind CSS</a>
+              <a href="https://tailwindcss.com" target="_blank" rel="noopener noreferrer" className="hover:text-neon-cyan transition-colors">Tailwind CSS</a>
             </div>
             <div className="text-gray-500">
               © {new Date().getFullYear()} SARAS. CREATED UNDER ZERO GRAVITY.
