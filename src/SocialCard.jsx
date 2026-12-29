@@ -84,6 +84,47 @@ const getIcon = (id, className) => {
 };
 
 const getThemeColors = (color, isDomain) => {
+  switch (color) {
+    case 'brand-green':
+      return {
+        glowHex: '#22c55e',
+        badgeBg: 'bg-brand-green',
+        stripes: 'bg-stripes-green',
+        shadowClass: isDomain
+          ? 'shadow-[4px_4px_0px_#000,8px_8px_0px_#22c55e] hover:shadow-[6px_6px_0px_#000,10px_10px_0px_#22c55e,0_0_32px_rgba(34,197,94,0.85)]'
+          : 'shadow-[4px_4px_0px_#000000] hover:shadow-[8px_8px_0px_#22c55e,0_0_28px_rgba(34,197,94,0.8)]',
+      };
+    case 'brand-blue':
+      return {
+        glowHex: '#0a66c2',
+        badgeBg: 'bg-brand-blue',
+        stripes: 'bg-stripes-blue',
+        shadowClass: isDomain
+          ? 'shadow-[4px_4px_0px_#000,8px_8px_0px_#0a66c2] hover:shadow-[6px_6px_0px_#000,10px_10px_0px_#0a66c2,0_0_32px_rgba(10,102,194,0.9)]'
+          : 'shadow-[4px_4px_0px_#000000] hover:shadow-[8px_8px_0px_#0a66c2,0_0_28px_rgba(10,102,194,0.85)]',
+      };
+    case 'brand-red':
+      return {
+        glowHex: '#ff0033',
+        badgeBg: 'bg-brand-red',
+        stripes: 'bg-stripes-red',
+        shadowClass: isDomain
+          ? 'shadow-[4px_4px_0px_#000,8px_8px_0px_#ff0033] hover:shadow-[6px_6px_0px_#000,10px_10px_0px_#ff0033,0_0_32px_rgba(255,0,51,0.9)]'
+          : 'shadow-[4px_4px_0px_#000000] hover:shadow-[8px_8px_0px_#ff0033,0_0_28px_rgba(255,0,51,0.85)]',
+      };
+    case 'brand-orange':
+      return {
+        glowHex: '#ff4500',
+        badgeBg: 'bg-brand-orange',
+        stripes: 'bg-stripes-orange',
+        shadowClass: isDomain
+          ? 'shadow-[4px_4px_0px_#000,8px_8px_0px_#ff4500] hover:shadow-[6px_6px_0px_#000,10px_10px_0px_#ff4500,0_0_32px_rgba(255,69,0,0.9)]'
+          : 'shadow-[4px_4px_0px_#000000] hover:shadow-[8px_8px_0px_#ff4500,0_0_28px_rgba(255,69,0,0.85)]',
+      };
+    default:
+      break;
+  }
+
   if (isDomain) {
     switch (color) {
       case 'neon-pink':
@@ -337,7 +378,7 @@ export default function SocialCard({
               <div
                 style={{ backgroundColor: colors.glowHex }}
                 className={`absolute inset-0 transition-opacity duration-200 z-10 pointer-events-none ${
-                  isHovered ? 'opacity-20' : 'opacity-0'
+                  isHovered ? 'opacity-25' : 'opacity-0'
                 }`}
               />
 

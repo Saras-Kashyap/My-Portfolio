@@ -11,6 +11,10 @@
   --color-neon-purple: #bc13fe;
   --color-neon-green: #39ff14;
   --color-neon-crimson: #ff073a;
+  --color-brand-blue: #0a66c2;
+  --color-brand-red: #ff0033;
+  --color-brand-orange: #ff4500;
+  --color-brand-green: #22c55e;
   --color-manga-dark: #121212;
   --color-manga-light: #f3f3f3;
   --color-manga-black: #000000;
@@ -96,6 +100,46 @@
       -45deg,
       rgba(255, 234, 0, 0.1),
       rgba(255, 234, 0, 0.1) 8px,
+      transparent 8px,
+      transparent 16px
+    );
+  }
+
+  .bg-stripes-blue {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(10, 102, 194, 0.15),
+      rgba(10, 102, 194, 0.15) 8px,
+      transparent 8px,
+      transparent 16px
+    );
+  }
+
+  .bg-stripes-red {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 0, 51, 0.15),
+      rgba(255, 0, 51, 0.15) 8px,
+      transparent 8px,
+      transparent 16px
+    );
+  }
+
+  .bg-stripes-orange {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 69, 0, 0.15),
+      rgba(255, 69, 0, 0.15) 8px,
+      transparent 8px,
+      transparent 16px
+    );
+  }
+
+  .bg-stripes-green {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(34, 197, 94, 0.15),
+      rgba(34, 197, 94, 0.15) 8px,
       transparent 8px,
       transparent 16px
     );
